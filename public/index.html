@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#0a0a0e" />
+<title>World Cup 26 · Party Bets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans:ital,wght@0,400;0,600;0,700;0,800;1,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0b0f; --panel:#15151c; --panel2:#1e1e28; --line:#2c2c38;
+    --ink:#f6f5ef; --muted:#9899a8;
+    --gold:#e7bd5a; --gold-2:#f7dd96; --gold-d:#b8892f;
+    --red:#e63946; --green:#18a06a; --blue:#3b82f6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"Noto Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:80px;
+    background-image:radial-gradient(1100px 460px at 50% -220px, rgba(231,189,90,.10), transparent 72%);}
+  .wrap{max-width:520px;margin:0 auto}
+  .display{font-family:"Anton",Impact,"Arial Narrow",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.5px}
+  header{position:sticky;top:0;z-index:20;background:#0a0a0e;color:#fff;padding:15px 16px 15px;display:flex;align-items:center;justify-content:space-between;overflow:hidden}
+  header::before{content:"";position:absolute;inset:0;opacity:.16;pointer-events:none;
+    background-image:linear-gradient(rgba(231,189,90,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(231,189,90,.55) 1px,transparent 1px);
+    background-size:19px 19px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%,transparent);mask-image:linear-gradient(90deg,transparent,#000 45%,transparent)}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--red) 0 33.3%,var(--green) 33.3% 66.6%,var(--blue) 66.6% 100%)}
+  header .brand{position:relative;z-index:1;font-size:19px;display:flex;gap:9px;align-items:center}
+  .badge26{font-family:"Anton",Impact,sans-serif;background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#241c02;border-radius:7px;padding:2px 8px 1px;font-size:18px;line-height:1;letter-spacing:.5px;box-shadow:0 1px 0 rgba(255,255,255,.4) inset}
+  .bal{position:relative;z-index:1;background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#2a2103;border-radius:10px;padding:6px 12px;font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:flex-end;line-height:1.05;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .bal small{font-weight:700;opacity:.75;font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+  main{padding:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .tag{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;padding:4px 9px;border-radius:999px;background:rgba(231,189,90,.16);color:var(--gold-2);border:1px solid rgba(231,189,90,.35)}
+  .tag.score{background:rgba(59,130,246,.16);color:#a9c8ff;border-color:rgba(59,130,246,.4)}
+  .tag.prop{background:rgba(230,57,70,.16);color:#ffa3aa;border-color:rgba(230,57,70,.4)}
+  .tag.player{background:rgba(24,160,106,.16);color:#84e3ba;border-color:rgba(24,160,106,.4)}
+  .match{font-size:11px;color:var(--gold);margin:8px 0 2px;font-weight:800;text-transform:uppercase;letter-spacing:.8px}
+  .qtitle{font-family:"Anton",Impact,"Arial Narrow",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.4px;font-size:20px;margin:3px 0 11px;line-height:1.12}
+  .poolrow{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .pool b{color:var(--gold-2)}
+  .opt{background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;transition:.12s;position:relative;overflow:hidden}
+  .opt .fill{position:absolute;left:0;top:0;bottom:0;background:rgba(231,189,90,.13);z-index:0}
+  .opt .l,.opt .r{position:relative;z-index:1}
+  .opt .l{font-weight:700;font-size:14px}
+  .opt .r{text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
+  .opt .mult{font-weight:800;color:var(--gold-2);font-size:15px}
+  .opt.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(231,189,90,.2)}
+  .opt.win{border-color:var(--gold);background:rgba(231,189,90,.10)}
+  .opt.win .fill{background:rgba(231,189,90,.22)}
+  .betbar{display:flex;gap:8px;margin-top:6px}
+  .betbar input{flex:1;background:var(--panel2);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:11px;font-size:16px;font-weight:700}
+  .chips{display:flex;gap:6px;margin:8px 0}
+  .chip{flex:1;border:1px solid rgba(231,189,90,.35);background:transparent;border-radius:8px;padding:9px;font-weight:800;font-size:13px;color:var(--gold-2)}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .btn{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#241c02;border-radius:10px;padding:12px 14px;font-weight:800;font-size:15px;width:100%;box-shadow:0 3px 12px rgba(231,189,90,.25)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent;color:var(--gold-2);border:1.5px solid rgba(231,189,90,.5);box-shadow:none}
+  .btn.gold{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#241c02}
+  .btn.red{background:var(--red);color:#fff;box-shadow:none}
+  .btn.sm{width:auto;padding:8px 12px;font-size:13px;border-radius:9px}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#0a0a0e;border-top:1px solid var(--line);display:flex;z-index:30;max-width:520px;margin:0 auto}
+  nav::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--red) 0 33.3%,var(--green) 33.3% 66.6%,var(--blue) 66.6% 100%)}
+  nav button{flex:1;background:none;padding:10px 4px 9px;color:var(--muted);font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button.on{color:var(--gold-2)}
+  nav .ic{font-size:19px}
+  .lbrow{display:flex;align-items:center;gap:10px;padding:11px 6px;border-bottom:1px solid var(--line)}
+  .lbrow:last-child{border-bottom:none}
+  .rank{width:28px;height:28px;border-radius:8px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;font-family:"Anton",sans-serif}
+  .rank.g1{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#241c02}.rank.g2{background:linear-gradient(135deg,#e9edf2,#b9c0c9);color:#26292e}.rank.g3{background:linear-gradient(135deg,#e6b98c,#c07f45);color:#2a1806}
+  .lbrow .nm{flex:1;font-weight:700}
+  .lbrow .pts{font-weight:800;color:var(--gold-2)}
+  .lbrow.me{background:rgba(231,189,90,.09);border-radius:10px}
+  label{font-size:12px;font-weight:800;color:var(--muted);display:block;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+  input,select,textarea{font-family:inherit}
+  .in{width:100%;background:var(--panel2);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:11px;font-size:15px}
+  .optIn{display:flex;gap:6px;margin-bottom:6px}
+  .optIn input{flex:1}
+  .optIn button{background:rgba(230,57,70,.18);color:#ff9aa2;border-radius:8px;padding:0 12px;font-weight:800}
+  .hint{font-size:12px;color:var(--muted);margin:8px 0;line-height:1.5}
+  .center{text-align:center}
+  .gate{position:relative;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:26px;background:#0a0a0e;color:#fff;overflow:hidden}
+  .gate::before{content:"";position:absolute;inset:0;opacity:.14;pointer-events:none;
+    background-image:linear-gradient(rgba(231,189,90,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(231,189,90,.55) 1px,transparent 1px);
+    background-size:26px 26px;-webkit-mask-image:radial-gradient(circle at 50% 42%,#000,transparent 75%);mask-image:radial-gradient(circle at 50% 42%,#000,transparent 75%)}
+  .gate::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--red) 0 33.3%,var(--green) 33.3% 66.6%,var(--blue) 66.6% 100%)}
+  .gate .wrap{position:relative;z-index:1}
+  .gate .kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--gold-2);border:1px solid rgba(231,189,90,.4);border-radius:999px;padding:5px 12px;margin-bottom:16px}
+  .gate h1{font-family:"Anton",Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:44px;line-height:.98;margin:0 0 12px;letter-spacing:.5px}
+  .gate h1 .au{color:var(--gold-2)}
+  .gate p{opacity:.85;margin:0 0 26px;font-size:15px;line-height:1.5}
+  .gate input{border-radius:12px;padding:15px;font-size:18px;border:1.5px solid var(--line);background:#15151c;color:#fff;width:100%;margin-bottom:12px;font-weight:700}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#15151c;color:#fff;border:1px solid rgba(231,189,90,.5);padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:50;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
+  .toast.show{opacity:1}
+  .toast.err{background:#3a1418;border-color:var(--red);color:#ffd7da}
+  .empty{text-align:center;color:var(--muted);padding:40px 20px}
+  .empty .big{font-size:40px;margin-bottom:8px}
+  .statusbadge{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:4px 9px;border-radius:999px}
+  .s-open{background:rgba(24,160,106,.18);color:#84e3ba}
+  .s-locked{background:rgba(231,189,90,.18);color:var(--gold-2)}
+  .s-settled{background:rgba(255,255,255,.08);color:#a7a7b4}
+  .yourbet{font-size:12px;color:var(--gold-2);font-weight:700;margin-top:8px}
+  .adminctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';
+let me = null;          // {id,name,balance}
+let state = null;
+let tab = 'bets';
+let selection = {};     // marketId -> optionId
+let admin = { on:false, pw:'' };
+
+// ---------- storage ----------
+function saveMe(){ try{ localStorage.setItem('wcp_me', JSON.stringify(me)); }catch(e){} }
+function loadMe(){ try{ me = JSON.parse(localStorage.getItem('wcp_me')||'null'); }catch(e){ me=null; } }
+
+// ---------- api ----------
+async function jpost(url,data){
+  const r = await fetch(API+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const j = await r.json().catch(()=>({error:'Bad response'}));
+  if(!r.ok) throw new Error(j.error||'Error');
+  return j;
+}
+async function jget(url){
+  const r = await fetch(API+url);
+  return r.json();
+}
+
+function toast(msg,isErr){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show'+(isErr?' err':'');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className='toast',2200);
+}
+
+// ---------- join ----------
+async function join(name){
+  const j = await jpost('/api/join',{name});
+  me = j; saveMe(); await refresh(); render();
+}
+
+// ---------- refresh loop ----------
+async function refresh(){
+  try{
+    state = await jget('/api/state'+(me?('?playerId='+encodeURIComponent(me.id)):''));
+    if(me && state.player){ me.balance = state.player.balance; saveMe(); }
+    if(me && !state.player){ me=null; saveMe(); } // player wiped by reset
+    render();
+  }catch(e){ /* offline: keep last */ }
+}
+
+// ---------- rendering ----------
+const TYPE = {
+  match_winner:{label:'Match Winner',cls:''},
+  exact_score:{label:'Exact Score',cls:'score'},
+  prop:{label:'Fun / Prop',cls:'prop'},
+  player_prop:{label:'Player Prop',cls:'player'},
+};
+
+function render(){
+  const app=document.getElementById('app');
+  if(!me){ app.innerHTML = gateHTML(); wireGate(); return; }
+  app.innerHTML = shellHTML();
+  wireNav();
+  if(tab==='bets') renderBets();
+  else if(tab==='board') renderBoard();
+  else if(tab==='create') { renderCreate(); }
+  else if(tab==='admin') renderAdmin();
+}
+
+function gateHTML(){
+  return `<div class="gate">
+    <div class="wrap">
+      <span class="kicker">⚽ World Cup · 26</span>
+      <h1>Watch<br>Party <span class="au">Bets</span></h1>
+      <p>Predict the matches, back the fun bets, win the pool. Everyone starts equal — bragging rights only.</p>
+      <input id="nameIn" maxlength="24" placeholder="Enter your name" autocomplete="off"/>
+      <button class="btn" id="joinBtn">Join the party →</button>
+    </div>
+  </div>`;
+}
+function wireGate(){
+  const inp=document.getElementById('nameIn');
+  const go=()=>{ const n=inp.value.trim(); if(!n){toast('Enter a name',true);return;} join(n).catch(e=>toast(e.message,true)); };
+  document.getElementById('joinBtn').onclick=go;
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+  inp.focus();
+}
+
+function shellHTML(){
+  const bal = me? fmt(me.balance):'0';
+  return `
+  <header>
+    <div class="brand"><span class="badge26">26</span><span class="display">Party Bets</span></div>
+    <div class="bal"><small>${esc(me.name)}</small>${bal} pts</div>
+  </header>
+  <main class="wrap" id="main"></main>
+  <nav class="wrap">
+    ${navBtn('bets','🎯','Bets')}
+    ${navBtn('board','🏆','Leaders')}
+    ${navBtn('create','➕','Create')}
+    ${navBtn('admin','🔒','Host')}
+  </nav>`;
+}
+function navBtn(id,ic,lbl){ return `<button data-tab="${id}" class="${tab===id?'on':''}"><span class="ic">${ic}</span>${lbl}</button>`; }
+function wireNav(){ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();}); }
+
+function fmt(n){ n=Math.round(n*100)/100; return (n%1===0)? n.toLocaleString() : n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function myWagerOn(marketId,optionId){
+  if(!state) return 0;
+  return state.myWagers.filter(w=>w.marketId===marketId&&w.optionId===optionId).reduce((s,w)=>s+w.amount,0);
+}
+function myTotalOn(marketId){
+  if(!state) return 0;
+  return state.myWagers.filter(w=>w.marketId===marketId).reduce((s,w)=>s+w.amount,0);
+}
+
+function renderBets(){
+  const main=document.getElementById('main');
+  const markets=state? state.markets:[];
+  if(!markets.length){ main.innerHTML=emptyHTML('🎬','No bets yet','Ask the host to add some — or create your own from the ➕ tab.'); return; }
+  main.innerHTML = markets.map(marketCard).join('');
+  // wire
+  markets.forEach(m=>{
+    m.options.forEach(o=>{
+      const el=document.getElementById('opt_'+o.id);
+      if(el && m.status==='open') el.onclick=()=>{ selection[m.id]=o.id; renderBets(); };
+    });
+    const inp=document.getElementById('amt_'+m.id);
+    if(inp){
+      document.querySelectorAll('[data-chip="'+m.id+'"]').forEach(c=>c.onclick=()=>{ inp.value=c.dataset.v; });
+      const bt=document.getElementById('bet_'+m.id);
+      if(bt) bt.onclick=()=>placeBet(m.id);
+    }
+  });
+}
+
+function marketCard(m){
+  const t=TYPE[m.type]||TYPE.prop;
+  const sel=selection[m.id];
+  const myTot=myTotalOn(m.id);
+  const opts=m.options.map(o=>{
+    const isSel=sel===o.id;
+    const isWin=m.status==='settled'&&m.winningOptionId===o.id;
+    const mine=myWagerOn(m.id,o.id);
+    const mult=o.multiplier!=null? ('×'+o.multiplier):'—';
+    return `<div class="opt ${isSel?'sel':''} ${isWin?'win':''}" id="opt_${o.id}">
+      <div class="fill" style="width:${o.pct}%"></div>
+      <div class="l">${esc(o.label)} ${isWin?'✅':''} ${mine?`<span class="yourbet" style="margin:0">· you ${fmt(mine)}</span>`:''}</div>
+      <div class="r"><div class="mult">${mult}</div>${o.pct}% · ${o.backers}👤</div>
+    </div>`;
+  }).join('');
+
+  let action='';
+  if(m.status==='open'){
+    action = `
+      <div class="chips">
+        <button class="chip" data-chip="${m.id}" data-v="10">10</button>
+        <button class="chip" data-chip="${m.id}" data-v="50">50</button>
+        <button class="chip" data-chip="${m.id}" data-v="100">100</button>
+        <button class="chip" data-chip="${m.id}" data-v="${Math.max(1,Math.floor(me.balance))}">All</button>
+      </div>
+      <div class="betbar">
+        <input id="amt_${m.id}" type="number" min="1" inputmode="numeric" placeholder="Points"/>
+        <button class="btn sm" id="bet_${m.id}" style="width:auto">Place bet</button>
+      </div>
+      ${sel? `<div class="hint">Backing <b>${esc(m.options.find(o=>o.id===sel).label)}</b> — potential ×${m.options.find(o=>o.id===sel).multiplier||'?'} if it wins</div>`:`<div class="hint">Tap an option above, then bet.</div>`}`;
+  } else if(m.status==='locked'){
+    action = `<div class="hint">🔒 Betting closed — awaiting result.</div>`;
+  } else {
+    const w=m.options.find(o=>o.id===m.winningOptionId);
+    action = `<div class="hint">🏁 Result: <b>${w?esc(w.label):'—'}</b>. Pool of ${fmt(m.pool)} paid out.</div>`;
+  }
+
+  return `<div class="card">
+    <div class="poolrow">
+      <span><span class="tag ${t.cls}">${t.label}</span></span>
+      <span class="statusbadge s-${m.status}">${m.status}</span>
+    </div>
+    ${m.matchLabel?`<div class="match">${esc(m.matchLabel)}</div>`:''}
+    <div class="qtitle">${esc(m.title)}</div>
+    <div class="poolrow pool"><span>Pool: <b>${fmt(m.pool)} pts</b></span><span>${myTot?('Your stake: '+fmt(myTot)):('by '+esc(m.createdByName))}</span></div>
+    ${opts}
+    ${action}
+  </div>`;
+}
+
+async function placeBet(marketId){
+  const optionId=selection[marketId];
+  if(!optionId){ toast('Pick an option first',true); return; }
+  const inp=document.getElementById('amt_'+marketId);
+  const amount=Math.floor(Number(inp.value));
+  if(!(amount>0)){ toast('Enter points to bet',true); return; }
+  try{
+    const r=await jpost('/api/wager',{playerId:me.id,marketId,optionId,amount});
+    me.balance=r.balance; saveMe();
+    toast('Bet placed! 🎉');
+    inp.value=''; delete selection[marketId];
+    await refresh();
+  }catch(e){ toast(e.message,true); }
+}
+
+function renderBoard(){
+  const main=document.getElementById('main');
+  const lb=state? state.leaderboard:[];
+  main.innerHTML = `<div class="card">
+    <div class="qtitle">🏆 Leaderboard</div>
+    <div class="hint">${state?state.playerCount:0} players · everyone started with ${state?fmt(state.startBalance):''} pts</div>
+    ${lb.map((p,i)=>{
+      const g=i===0?'g1':i===1?'g2':i===2?'g3':'';
+      const isme=me&&p.id===me.id;
+      return `<div class="lbrow ${isme?'me':''}">
+        <div class="rank ${g}">${i+1}</div>
+        <div class="nm">${esc(p.name)}${isme?' (you)':''}</div>
+        <div class="pts">${fmt(p.balance)}</div>
+      </div>`;
+    }).join('')||'<div class="empty">No players yet</div>'}
+  </div>`;
+}
+
+// ---------- create ----------
+let createOpts=['',''];
+function renderCreate(){
+  const main=document.getElementById('main');
+  main.innerHTML=`<div class="card">
+    <div class="qtitle">➕ Create a bet</div>
+    <div class="hint">Anyone can open a market. Once created it's live for everyone.</div>
+    <label>Bet type</label>
+    <select class="in" id="c_type">
+      <option value="match_winner">Match Winner (Home / Draw / Away)</option>
+      <option value="exact_score">Exact Score</option>
+      <option value="prop">Fun / Prop bet</option>
+      <option value="player_prop">Player Prop</option>
+    </select>
+    <label>Match / context <span style="font-weight:400">(optional)</span></label>
+    <input class="in" id="c_match" maxlength="60" placeholder="e.g. Brazil vs Argentina — Semifinal"/>
+    <label>Question / title</label>
+    <input class="in" id="c_title" maxlength="100" placeholder="e.g. Who wins? / First goal scorer?"/>
+    <label>Options</label>
+    <div id="c_opts"></div>
+    <button class="btn ghost sm" id="c_add" style="width:auto;margin-top:2px">+ Add option</button>
+    <div style="height:14px"></div>
+    <button class="btn" id="c_go">Create bet</button>
+  </div>`;
+
+  const typeSel=document.getElementById('c_type');
+  typeSel.onchange=()=>applyTemplate(typeSel.value);
+  drawOpts();
+  document.getElementById('c_add').onclick=()=>{ if(createOpts.length<12){createOpts.push('');drawOpts();} };
+  document.getElementById('c_go').onclick=submitCreate;
+}
+function applyTemplate(t){
+  if(t==='match_winner') createOpts=['Home','Draw','Away'];
+  else if(t==='exact_score') createOpts=['1-0','2-1','0-0','1-1','2-0','Other'];
+  else if(t==='player_prop') createOpts=['Yes','No'];
+  else createOpts=['Yes','No'];
+  drawOpts();
+}
+function drawOpts(){
+  const box=document.getElementById('c_opts');
+  box.innerHTML=createOpts.map((v,i)=>`<div class="optIn">
+    <input class="in" data-i="${i}" maxlength="40" placeholder="Option ${i+1}" value="${esc(v)}"/>
+    ${createOpts.length>2?`<button data-del="${i}">✕</button>`:''}
+  </div>`).join('');
+  box.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{ createOpts[+inp.dataset.i]=inp.value; });
+  box.querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>{ createOpts.splice(+b.dataset.del,1); drawOpts(); });
+}
+async function submitCreate(){
+  const type=document.getElementById('c_type').value;
+  const title=document.getElementById('c_title').value.trim();
+  const matchLabel=document.getElementById('c_match').value.trim();
+  const options=createOpts.map(o=>o.trim()).filter(Boolean);
+  if(!title){ toast('Add a title',true); return; }
+  if(options.length<2){ toast('Need at least 2 options',true); return; }
+  try{
+    await jpost('/api/markets',{title,type,matchLabel,options,createdBy:me.id});
+    toast('Bet created! 🎉');
+    createOpts=['','']; tab='bets'; await refresh();
+  }catch(e){ toast(e.message,true); }
+}
+
+// ---------- admin ----------
+function renderAdmin(){
+  const main=document.getElementById('main');
+  if(!admin.on){
+    main.innerHTML=`<div class="card">
+      <div class="qtitle">🔒 Host controls</div>
+      <div class="hint">Enter the host password to lock bets and settle results.</div>
+      <input class="in" id="a_pw" type="password" placeholder="Admin password"/>
+      <div style="height:10px"></div>
+      <button class="btn" id="a_go">Unlock</button>
+    </div>`;
+    document.getElementById('a_go').onclick=()=>{
+      admin.pw=document.getElementById('a_pw').value;
+      admin.on=true; render();
+    };
+    return;
+  }
+  const markets=state?state.markets:[];
+  main.innerHTML=`<div class="card">
+    <div class="qtitle">🔒 Host controls</div>
+    <div class="hint">Lock a market when betting should stop, then settle by tapping the winning option.</div>
+    <button class="btn gold sm" id="a_seed" style="width:auto;margin-right:6px">＋ Load ready-made bets</button>
+    <button class="btn red sm" id="a_reset" style="width:auto">Reset entire party</button>
+  </div>` + markets.map(adminCard).join('');
+
+  document.getElementById('a_seed').onclick=async()=>{
+    try{ const r=await jpost('/api/admin/seed',{password:admin.pw}); toast(r.added?('Added '+r.added+' bets'):'Already loaded'); await refresh(); }
+    catch(e){ toast(e.message,true); if(/password/i.test(e.message)){admin.on=false;render();} } };
+
+  document.getElementById('a_reset').onclick=async()=>{
+    if(!confirm('Wipe ALL players, bets and balances? This cannot be undone.'))return;
+    try{ await jpost('/api/admin/reset',{password:admin.pw}); toast('Party reset'); await refresh(); }
+    catch(e){ toast(e.message,true);} };
+
+  markets.forEach(m=>{
+    const lk=document.getElementById('lk_'+m.id); if(lk) lk.onclick=()=>adminAct('/api/admin/lock',m.id);
+    const op=document.getElementById('op_'+m.id); if(op) op.onclick=()=>adminAct('/api/admin/open',m.id);
+    const del=document.getElementById('del_'+m.id); if(del) del.onclick=()=>{ if(confirm('Delete & refund this bet?')) adminAct('/api/admin/delete',m.id); };
+    m.options.forEach(o=>{ const s=document.getElementById('set_'+o.id); if(s) s.onclick=()=>{ if(confirm('Settle: "'+o.label+'" wins?')) settle(m.id,o.id); }; });
+  });
+}
+function adminCard(m){
+  const settleOpts = m.status!=='settled'
+    ? `<div class="hint" style="margin-top:8px">Tap winner to settle:</div>` + m.options.map(o=>`<button class="btn gold sm" id="set_${o.id}" style="width:auto;margin:3px 3px 0 0">${esc(o.label)} (${fmt(o.stake)})</button>`).join('')
+    : `<div class="hint">✅ Settled: ${esc((m.options.find(o=>o.id===m.winningOptionId)||{}).label||'—')}</div>`;
+  return `<div class="card">
+    <div class="poolrow"><span class="statusbadge s-${m.status}">${m.status}</span><span style="font-size:12px;color:var(--muted)">Pool ${fmt(m.pool)}</span></div>
+    <div class="qtitle" style="font-size:15px">${esc(m.title)}</div>
+    <div class="adminctl">
+      ${m.status==='open'?`<button class="btn sm ghost" id="lk_${m.id}">🔒 Lock betting</button>`:''}
+      ${m.status==='locked'?`<button class="btn sm ghost" id="op_${m.id}">🔓 Re-open</button>`:''}
+      <button class="btn sm red" id="del_${m.id}">Delete</button>
+    </div>
+    ${settleOpts}
+  </div>`;
+}
+async function adminAct(url,marketId){
+  try{ await jpost(url,{password:admin.pw,marketId}); toast('Done'); await refresh(); }
+  catch(e){ toast(e.message,true); if(/password/i.test(e.message)){admin.on=false;render();} }
+}
+async function settle(marketId,winningOptionId){
+  try{ await jpost('/api/admin/settle',{password:admin.pw,marketId,winningOptionId}); toast('Settled & paid out! 💰'); await refresh(); }
+  catch(e){ toast(e.message,true); }
+}
+
+function emptyHTML(big,title,sub){
+  return `<div class="card empty"><div class="big">${big}</div><b>${title}</b><div class="hint">${sub}</div></div>`;
+}
+
+// ---------- boot ----------
+loadMe();
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>

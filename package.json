@@ -1,0 +1,12 @@
+{
+  "name": "worldcup-watch-party-bets",
+  "version": "1.0.0",
+  "description": "Pool-based virtual-points betting web app for a World Cup watch party",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
