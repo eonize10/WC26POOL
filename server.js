@@ -294,11 +294,13 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true, balance: p.balance, refunded: refund });
   }
 
-  // Top up your own wallet with more play points
+  // Top up your own wallet with more play points (amount chosen by the player)
   if (url === '/api/topup' && method === 'POST') {
     const p = db.players[body.playerId];
     if (!p) return send(res, 400, { error: 'Unknown player' });
-    const amt = TOPUP_AMOUNT;
+    let amt = body.amount != null ? Math.floor(Number(body.amount)) : TOPUP_AMOUNT;
+    if (!(amt > 0)) return send(res, 400, { error: 'Invalid amount' });
+    if (amt > 100000) amt = 100000;
     p.balance = Math.round((p.balance + amt) * 100) / 100;
     await saveDB();
     return send(res, 200, { ok: true, balance: p.balance, added: amt });
