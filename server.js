@@ -271,8 +271,11 @@ async function api(req, res, url) {
         };
       })
       .sort((a, b) => b.balance - a.balance);
+    // Main-match bets first, fun / party bets below. Within each group keep
+    // the order they were added (so "Who lifts the trophy?" stays at the top).
+    const isFun = (m) => /^PARTY/i.test(m.matchLabel || '');
     const markets = Object.values(db.markets)
-      .sort((a, b) => b.createdAt - a.createdAt)
+      .sort((a, b) => (isFun(a) - isFun(b)) || (a.createdAt - b.createdAt))
       .map(marketView);
     const myWagers = playerId ? db.wagers.filter((w) => w.playerId === playerId) : [];
     const unsettledCount = Object.values(db.markets).filter((m) => m.status !== 'settled').length;

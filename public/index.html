@@ -136,6 +136,12 @@
   .amtbtn{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#241c02;border-radius:12px;padding:16px;font-weight:800;font-size:20px;font-family:"Anton",Impact,sans-serif;box-shadow:0 3px 12px rgba(231,189,90,.25)}
   .amtbtn:active{transform:translateY(1px)}
   .sheet .cancel{width:100%;background:transparent;color:var(--muted);border:1.5px solid var(--line);border-radius:10px;padding:11px;font-weight:800}
+  .sheet.guide{max-width:370px;text-align:left}
+  .sheet.guide .sub{margin-bottom:14px}
+  .gline{display:flex;gap:11px;align-items:flex-start;margin-bottom:13px;font-size:13px;color:var(--ink);line-height:1.45}
+  .gline .gi{font-size:20px;flex-shrink:0;width:24px;text-align:center;line-height:1.3}
+  .gline b{color:var(--gold-2)}
+  .sheet.guide .btn{margin-top:6px}
 </style>
 </head>
 <body>
@@ -208,12 +214,34 @@ const TYPE = {
   player_prop:{label:'Player Prop',cls:'player'},
 };
 
+function showGuide(force){
+  if(document.querySelector('.sheet.guide')) return;      // already open
+  if(!force){ try{ if(localStorage.getItem('wcp_guide')) return; }catch(e){} }
+  const bd=document.createElement('div');
+  bd.className='backdrop';
+  bd.innerHTML=`<div class="sheet guide">
+    <h3>How it works</h3>
+    <div class="sub">Welcome! Here's the 20-second version.</div>
+    <div class="gline"><span class="gi">🎯</span><div><b>Place a bet:</b> on the Bets tab, tap an option, pick points (5/10/20/25 or type your own), then Place bet. Winners split the whole pool.</div></div>
+    <div class="gline"><span class="gi">↩️</span><div><b>Changed your mind?</b> While a bet is still open, tap the ✕ on your stake to cancel and re-bet.</div></div>
+    <div class="gline"><span class="gi">＋</span><div><b>Out of points?</b> Use ＋ Add at the top to top up your wallet.</div></div>
+    <div class="gline"><span class="gi">🏆</span><div><b>Leaders tab:</b> see who's up or down, total staked, and Settle up at the end.</div></div>
+    <div class="gline"><span class="gi">⏱</span><div><b>Heads up:</b> all bets lock automatically at half-time.</div></div>
+    <button class="btn" id="guideOk">Got it — let's bet! ⚽</button>
+  </div>`;
+  document.body.appendChild(bd);
+  const close=()=>{ try{localStorage.setItem('wcp_guide','1');}catch(e){} bd.remove(); };
+  bd.querySelector('#guideOk').onclick=close;
+  bd.addEventListener('click',e=>{ if(e.target===bd) close(); });
+}
+
 function render(){
   const app=document.getElementById('app');
   if(!me){ app.innerHTML = gateHTML(); wireGate(); return; }
   app.innerHTML = shellHTML();
   wireNav();
   const ap=document.getElementById('addPts'); if(ap) ap.onclick=showTopupMenu;
+  showGuide();
   if(tab==='bets') renderBets();
   else if(tab==='board') renderBoard();
   else if(tab==='create') { renderCreate(); }
