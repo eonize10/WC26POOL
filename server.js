@@ -168,6 +168,20 @@ function settleMarket(m, winningOptionId) {
   }
 }
 
+// Auto-lock: when the cutoff (db.lockAt) passes, lock every open market once.
+function enforceAutoLock() {
+  if (!db.lockAt || db.autoLocked) return false;
+  if (Date.now() < db.lockAt) return false;
+  let n = 0;
+  for (const m of Object.values(db.markets)) {
+    if (m.status === 'open') { m.status = 'locked'; n++; }
+  }
+  db.autoLocked = true;
+  saveDB();
+  if (n) console.log('Auto-locked ' + n + ' open markets at the cutoff.');
+  return true;
+}
+
 // ---------- HTTP helpers ----------
 function send(res, code, obj) {
   const body = JSON.stringify(obj);
@@ -221,13 +235,14 @@ function serveStatic(req, res) {
 async function api(req, res, url) {
   const method = req.method;
   const body = method === 'POST' ? await readBody(req) : {};
+  enforceAutoLock();
 
   // Join / create player
   if (url === '/api/join' && method === 'POST') {
     const name = String(body.name || '').trim().slice(0, 24);
     if (!name) return send(res, 400, { error: 'Name required' });
     const pid = id('p');
-    db.players[pid] = { id: pid, name, balance: START_BALANCE, createdAt: Date.now() };
+    db.players[pid] = { id: pid, name, balance: START_BALANCE, deposited: START_BALANCE, createdAt: Date.now() };
     await saveDB();
     return send(res, 200, { id: pid, name, balance: START_BALANCE });
   }
@@ -237,13 +252,30 @@ async function api(req, res, url) {
     const q = new URLSearchParams(url.split('?')[1] || '');
     const playerId = q.get('playerId');
     const player = playerId ? db.players[playerId] || null : null;
+    const stakedByPlayer = {};
+    for (const w of db.wagers) {
+      stakedByPlayer[w.playerId] = (stakedByPlayer[w.playerId] || 0) + w.amount;
+    }
+    const r2 = (n) => Math.round(n * 100) / 100;
     const leaderboard = Object.values(db.players)
-      .map((p) => ({ id: p.id, name: p.name, balance: Math.round(p.balance * 100) / 100 }))
+      .map((p) => {
+        const dep = p.deposited != null ? p.deposited : START_BALANCE;
+        const bal = r2(p.balance);
+        return {
+          id: p.id,
+          name: p.name,
+          balance: bal,
+          staked: r2(stakedByPlayer[p.id] || 0),
+          deposited: r2(dep),
+          net: r2(bal - dep), // points won (+) or lost (-) vs what they put in
+        };
+      })
       .sort((a, b) => b.balance - a.balance);
     const markets = Object.values(db.markets)
       .sort((a, b) => b.createdAt - a.createdAt)
       .map(marketView);
     const myWagers = playerId ? db.wagers.filter((w) => w.playerId === playerId) : [];
+    const unsettledCount = Object.values(db.markets).filter((m) => m.status !== 'settled').length;
     return send(res, 200, {
       player: player ? { id: player.id, name: player.name, balance: Math.round(player.balance * 100) / 100 } : null,
       startBalance: START_BALANCE,
@@ -252,6 +284,10 @@ async function api(req, res, url) {
       markets,
       myWagers,
       playerCount: Object.keys(db.players).length,
+      unsettledCount,
+      lockAt: db.lockAt || null,
+      autoLocked: !!db.autoLocked,
+      now: Date.now(),
     });
   }
 
@@ -302,6 +338,7 @@ async function api(req, res, url) {
     if (!(amt > 0)) return send(res, 400, { error: 'Invalid amount' });
     if (amt > 100000) amt = 100000;
     p.balance = Math.round((p.balance + amt) * 100) / 100;
+    p.deposited = Math.round(((p.deposited != null ? p.deposited : START_BALANCE) + amt) * 100) / 100;
     await saveDB();
     return send(res, 200, { ok: true, balance: p.balance, added: amt });
   }
@@ -377,6 +414,20 @@ async function api(req, res, url) {
       await saveDB();
       return send(res, 200, { ok: true });
     }
+    if (url === '/api/admin/setlock') {
+      const t = Number(body.lockAt);
+      if (!t || !isFinite(t)) return send(res, 400, { error: 'Invalid time' });
+      db.lockAt = t;
+      db.autoLocked = false; // allow the new cutoff to fire
+      await saveDB();
+      return send(res, 200, { ok: true, lockAt: db.lockAt });
+    }
+    if (url === '/api/admin/clearlock') {
+      db.lockAt = null;
+      db.autoLocked = false;
+      await saveDB();
+      return send(res, 200, { ok: true });
+    }
     if (url === '/api/admin/seed') {
       const added = seedMarkets(true); // skip duplicates
       db.seeded = true;
@@ -413,3 +464,6 @@ server.listen(PORT, () => {
   console.log(`⚽ World Cup Bets running on http://localhost:${PORT}`);
   console.log(`   Admin password: ${ADMIN_PASSWORD}`);
 });
+
+// Enforce the auto-lock cutoff even when no one is hitting the server.
+setInterval(enforceAutoLock, 10000);

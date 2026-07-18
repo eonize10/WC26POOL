@@ -75,9 +75,25 @@
   .lbrow:last-child{border-bottom:none}
   .rank{width:28px;height:28px;border-radius:8px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;font-family:"Anton",sans-serif}
   .rank.g1{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#241c02}.rank.g2{background:linear-gradient(135deg,#e9edf2,#b9c0c9);color:#26292e}.rank.g3{background:linear-gradient(135deg,#e6b98c,#c07f45);color:#2a1806}
-  .lbrow .nm{flex:1;font-weight:700}
+  .lbrow .nm{flex:1;font-weight:700;min-width:0}
   .lbrow .pts{font-weight:800;color:var(--gold-2)}
   .lbrow.me{background:rgba(231,189,90,.09);border-radius:10px}
+  .lbhead{display:flex;align-items:center;gap:10px;padding:8px 6px 6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+  .lbhead .nm{flex:1}
+  .lbhead .col{width:56px;text-align:right;flex-shrink:0}
+  .lbhead .col.wide{width:72px}
+  .lbrow .col{width:56px;text-align:right;flex-shrink:0;font-weight:700;font-size:14px}
+  .lbrow .ptswrap{width:72px;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+  .netchip{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px}
+  .netpos{background:rgba(24,160,106,.18);color:#84e3ba}
+  .netneg{background:rgba(230,57,70,.18);color:#ffa3aa}
+  .netzero{background:rgba(255,255,255,.08);color:#a7a7b4}
+  .setlist{margin:12px 0 6px;display:flex;flex-direction:column;gap:8px}
+  .setrow{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+  .setrow .from{font-weight:800;color:#ffa3aa}
+  .setrow .to{font-weight:800;color:#84e3ba}
+  .setrow .arrow{color:var(--muted)}
+  .setrow .amt{margin-left:auto;font-weight:800;color:var(--gold-2);white-space:nowrap}
   label{font-size:12px;font-weight:800;color:var(--muted);display:block;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.5px}
   input,select,textarea{font-family:inherit}
   .in{width:100%;background:var(--panel2);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:11px;font-size:15px}
@@ -108,6 +124,10 @@
   .s-settled{background:rgba(255,255,255,.08);color:#a7a7b4}
   .yourbet{font-size:12px;color:var(--gold-2);font-weight:700;margin-top:8px}
   .adminctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .lockbanner{border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:14px;font-weight:700;text-align:center;border:1px solid}
+  .lockbanner.open{background:rgba(231,189,90,.12);border-color:rgba(231,189,90,.4);color:var(--gold-2)}
+  .lockbanner.open b{font-family:"Anton",Impact,sans-serif;font-weight:400;letter-spacing:1px;font-size:17px}
+  .lockbanner.closed{background:rgba(230,57,70,.14);border-color:rgba(230,57,70,.45);color:#ffa3aa}
   .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px}
   .sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:320px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
   .sheet h3{font-family:"Anton",Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.4px;margin:0 0 4px;font-size:22px}
@@ -129,6 +149,8 @@ let state = null;
 let tab = 'bets';
 let selection = {};     // marketId -> optionId
 let admin = { on:false, pw:'' };
+let clockOffset = 0;   // serverNow - clientNow, keeps the countdown honest
+function serverNow(){ return Date.now() + clockOffset; }
 
 // ---------- storage ----------
 function saveMe(){ try{ localStorage.setItem('wcp_me', JSON.stringify(me)); }catch(e){} }
@@ -162,6 +184,7 @@ async function join(name){
 async function refresh(){
   try{
     state = await jget('/api/state'+(me?('?playerId='+encodeURIComponent(me.id)):''));
+    if(state && state.now){ clockOffset = state.now - Date.now(); }
     if(me && state.player){
       me.balance = state.player.balance; me.name = state.player.name; saveMe();
     } else if(me && me.name && !state.player){
@@ -239,6 +262,8 @@ function wireNav(){ document.querySelectorAll('nav button').forEach(b=>b.onclick
 
 function fmt(n){ n=Math.round(n*100)/100; return (n%1===0)? n.toLocaleString() : n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toLocalInput(ms){ const d=new Date(ms); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
+function lockLocalStr(ms){ return new Date(ms).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'}); }
 
 function myWagerOn(marketId,optionId){
   if(!state) return 0;
@@ -249,11 +274,34 @@ function myTotalOn(marketId){
   return state.myWagers.filter(w=>w.marketId===marketId).reduce((s,w)=>s+w.amount,0);
 }
 
+function countdownStr(ms){
+  let s=Math.max(0,Math.floor(ms/1000));
+  const h=Math.floor(s/3600); s%=3600;
+  const m=Math.floor(s/60); s%=60;
+  const pad=n=>String(n).padStart(2,'0');
+  return (h>0? h+':':'')+pad(m)+':'+pad(s);
+}
+function updateLockBanner(){
+  const el=document.getElementById('lockBanner'); if(!el) return;
+  if(!state || !state.lockAt){ el.style.display='none'; el.innerHTML=''; return; }
+  el.style.display='block';
+  const rem=state.lockAt - serverNow();
+  if(rem>0){
+    el.className='lockbanner open';
+    el.innerHTML=`⏱ Bets lock at half-time in <b>${countdownStr(rem)}</b>`;
+  }else{
+    el.className='lockbanner closed';
+    el.innerHTML=`🔒 Betting is closed — locked at half-time`;
+  }
+}
+
 function renderBets(){
   const main=document.getElementById('main');
   const markets=state? state.markets:[];
-  if(!markets.length){ main.innerHTML=emptyHTML('🎬','No bets yet','Ask the host to add some — or create your own from the ➕ tab.'); return; }
-  main.innerHTML = markets.map(marketCard).join('');
+  const banner=`<div id="lockBanner" class="lockbanner" style="display:none"></div>`;
+  if(!markets.length){ main.innerHTML=banner+emptyHTML('🎬','No bets yet','Ask the host to add some — or create your own from the ➕ tab.'); updateLockBanner(); return; }
+  main.innerHTML = banner + markets.map(marketCard).join('');
+  updateLockBanner();
   // wire
   markets.forEach(m=>{
     m.options.forEach(o=>{
@@ -389,19 +437,57 @@ async function topup(amount){
 function renderBoard(){
   const main=document.getElementById('main');
   const lb=state? state.leaderboard:[];
+  const unsettled=state? (state.unsettledCount||0):0;
   main.innerHTML = `<div class="card">
     <div class="qtitle">🏆 Leaderboard</div>
     <div class="hint">${state?state.playerCount:0} players · everyone started with ${state?fmt(state.startBalance):''} pts</div>
+    <div class="lbhead"><span style="width:28px">#</span><span class="nm">Player</span><span class="col">Staked</span><span class="col wide">Points</span></div>
     ${lb.map((p,i)=>{
       const g=i===0?'g1':i===1?'g2':i===2?'g3':'';
       const isme=me&&p.id===me.id;
+      const net=p.net||0;
+      const netcls=net>0?'netpos':net<0?'netneg':'netzero';
+      const netstr=(net>0?'+':'')+fmt(net);
       return `<div class="lbrow ${isme?'me':''}">
         <div class="rank ${g}">${i+1}</div>
         <div class="nm">${esc(p.name)}${isme?' (you)':''}</div>
-        <div class="pts">${fmt(p.balance)}</div>
+        <div class="col">${fmt(p.staked||0)}</div>
+        <div class="ptswrap"><span class="pts">${fmt(p.balance)}</span><span class="netchip ${netcls}">${netstr}</span></div>
       </div>`;
     }).join('')||'<div class="empty">No players yet</div>'}
+  </div>
+  <div class="card">
+    <div class="qtitle">💰 Settle up</div>
+    <div class="hint">Turns everyone's net (points won or lost vs what they put in) into the fewest payments needed to make everyone even.</div>
+    ${unsettled?`<div class="hint" style="color:var(--gold-2)">⚠️ ${unsettled} market${unsettled>1?'s':''} still open or locked — settle those in the 🔒 Host tab first for an accurate result.</div>`:''}
+    <button class="btn" id="settleBtn">Calculate who owes whom</button>
+    <div id="settleOut"></div>
   </div>`;
+  const sb=document.getElementById('settleBtn'); if(sb) sb.onclick=renderSettle;
+}
+
+function computeSettlement(lb){
+  const creditors=[], debtors=[];
+  lb.forEach(p=>{ const n=Math.round(p.net||0); if(n>0)creditors.push({name:p.name,amt:n}); else if(n<0)debtors.push({name:p.name,amt:-n}); });
+  creditors.sort((a,b)=>b.amt-a.amt); debtors.sort((a,b)=>b.amt-a.amt);
+  const tx=[]; let i=0,j=0;
+  while(i<debtors.length && j<creditors.length){
+    const pay=Math.min(debtors[i].amt,creditors[j].amt);
+    if(pay>0) tx.push({from:debtors[i].name,to:creditors[j].name,amt:pay});
+    debtors[i].amt-=pay; creditors[j].amt-=pay;
+    if(debtors[i].amt<=0)i++;
+    if(creditors[j].amt<=0)j++;
+  }
+  return tx;
+}
+function renderSettle(){
+  const out=document.getElementById('settleOut');
+  const lb=(state&&state.leaderboard)||[];
+  const tx=computeSettlement(lb);
+  if(!tx.length){ out.innerHTML=`<div class="hint">Everyone's even — no payments needed. 🎉</div>`; return; }
+  out.innerHTML = `<div class="setlist">`
+    + tx.map(t=>`<div class="setrow"><span class="from">${esc(t.from)}</span><span class="arrow">→</span><span class="to">${esc(t.to)}</span><span class="amt">${fmt(t.amt)} pts</span></div>`).join('')
+    + `</div><div class="hint">Settle in points, or at whatever value per point you agreed on.</div>`;
 }
 
 // ---------- create ----------
@@ -483,12 +569,40 @@ function renderAdmin(){
     return;
   }
   const markets=state?state.markets:[];
+  const lockVal=(state&&state.lockAt)? toLocalInput(state.lockAt) : '2026-07-19T23:48';
+  const lockStatus=(state&&state.lockAt)
+    ? `Currently set for <b>${lockLocalStr(state.lockAt)}</b>${state.autoLocked?' · already fired ✅':''}`
+    : 'No auto-lock set — bets stay open until you lock them.';
   main.innerHTML=`<div class="card">
     <div class="qtitle">🔒 Host controls</div>
     <div class="hint">Lock a market when betting should stop, then settle by tapping the winning option.</div>
     <button class="btn gold sm" id="a_seed" style="width:auto;margin-right:6px">＋ Load ready-made bets</button>
     <button class="btn red sm" id="a_reset" style="width:auto">Reset entire party</button>
+  </div>
+  <div class="card">
+    <div class="qtitle">⏱ Auto-lock all bets</div>
+    <div class="hint">Every open bet locks automatically at this time. Half-time ≈ kickoff 11:00 PM + ~48 min = <b>11:48 PM UAE</b>. Uses your device's local time.</div>
+    <div class="hint" id="lockStatus">${lockStatus}</div>
+    <input class="in" id="lockInput" type="datetime-local" value="${lockVal}"/>
+    <div style="height:10px"></div>
+    <button class="btn gold sm" id="lockSet" style="width:auto;margin-right:6px">Set auto-lock</button>
+    <button class="btn ghost sm" id="lockClear" style="width:auto">Clear</button>
   </div>` + markets.map(adminCard).join('');
+
+  const ls=document.getElementById('lockSet');
+  if(ls) ls.onclick=async()=>{
+    const v=document.getElementById('lockInput').value;
+    if(!v){ toast('Pick a date & time',true); return; }
+    const ms=new Date(v).getTime();
+    if(!ms){ toast('Invalid time',true); return; }
+    try{ await jpost('/api/admin/setlock',{password:admin.pw,lockAt:ms}); toast('Auto-lock set ⏱'); await refresh(); }
+    catch(e){ toast(e.message,true); if(/password/i.test(e.message)){admin.on=false;render();} }
+  };
+  const lcl=document.getElementById('lockClear');
+  if(lcl) lcl.onclick=async()=>{
+    try{ await jpost('/api/admin/clearlock',{password:admin.pw}); toast('Auto-lock cleared'); await refresh(); }
+    catch(e){ toast(e.message,true); }
+  };
 
   document.getElementById('a_seed').onclick=async()=>{
     try{ const r=await jpost('/api/admin/seed',{password:admin.pw}); toast(r.added?('Added '+r.added+' bets'):'Already loaded'); await refresh(); }
@@ -538,6 +652,7 @@ function emptyHTML(big,title,sub){
 loadMe();
 refresh();
 setInterval(refresh, 4000);
+setInterval(updateLockBanner, 1000);
 </script>
 </body>
 </html>
