@@ -15,6 +15,7 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'worldcup';
 const START_BALANCE = Number(process.env.START_BALANCE || 1000);
+const TOPUP_AMOUNT = Number(process.env.TOPUP_AMOUNT || 500);
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
@@ -246,6 +247,7 @@ async function api(req, res, url) {
     return send(res, 200, {
       player: player ? { id: player.id, name: player.name, balance: Math.round(player.balance * 100) / 100 } : null,
       startBalance: START_BALANCE,
+      topupAmount: TOPUP_AMOUNT,
       leaderboard,
       markets,
       myWagers,
@@ -269,6 +271,37 @@ async function api(req, res, url) {
     db.wagers.push({ id: id('w'), marketId, playerId, optionId, amount, createdAt: Date.now() });
     await saveDB();
     return send(res, 200, { ok: true, balance: p.balance });
+  }
+
+  // Cancel / withdraw a bet (while the market is still open) — refunds the stake
+  if (url === '/api/cancel' && method === 'POST') {
+    const { playerId, marketId, optionId } = body;
+    const p = db.players[playerId];
+    const m = db.markets[marketId];
+    if (!p) return send(res, 400, { error: 'Unknown player' });
+    if (!m) return send(res, 400, { error: 'Unknown market' });
+    if (m.status !== 'open') return send(res, 400, { error: 'Betting is closed — this bet is locked in' });
+    const mine = db.wagers.filter(
+      (w) => w.playerId === playerId && w.marketId === marketId && (!optionId || w.optionId === optionId)
+    );
+    if (!mine.length) return send(res, 400, { error: 'No bet to cancel' });
+    const refund = mine.reduce((s, w) => s + w.amount, 0);
+    p.balance += refund;
+    const ids = new Set(mine.map((w) => w.id));
+    db.wagers = db.wagers.filter((w) => !ids.has(w.id));
+    p.balance = Math.round(p.balance * 100) / 100;
+    await saveDB();
+    return send(res, 200, { ok: true, balance: p.balance, refunded: refund });
+  }
+
+  // Top up your own wallet with more play points
+  if (url === '/api/topup' && method === 'POST') {
+    const p = db.players[body.playerId];
+    if (!p) return send(res, 400, { error: 'Unknown player' });
+    const amt = TOPUP_AMOUNT;
+    p.balance = Math.round((p.balance + amt) * 100) / 100;
+    await saveDB();
+    return send(res, 200, { ok: true, balance: p.balance, added: amt });
   }
 
   // Create market (any player OR host)
